@@ -339,6 +339,57 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
 .cap-est{border-top:1px solid var(--line);padding-top:var(--s4)}
 .aviso-est{color:var(--red);font-size:14px;letter-spacing:.04em;margin:0}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ── Movimiento ───────────────────────────────────────────────────
+   Una sola curva para toda la página y tres duraciones: 160 ms para lo que
+   sale, 460–560 ms para lo que entra, 600 ms para lo que aparece al bajar.
+   Lo que sale se va rápido y lo que entra llega con calma: así el cambio se
+   lee como una sola acción y no como dos.
+   Con «reducir movimiento» nada se desplaza: sólo se funde. */
+:root{--ease:cubic-bezier(.2,.7,.2,1);--ease-in:cubic-bezier(.5,0,.75,0)}
+
+/* Cambio de trabajo: el texto se va, el título sube línea a línea desde
+   detrás de su renglón, y el resto lo sigue escalonado. */
+.panel-in .ani{transition:opacity 460ms var(--ease),transform 460ms var(--ease);
+  transition-delay:calc(var(--i,0)*70ms)}
+.panel-in.sale .ani{opacity:0;transform:translateY(-6px);
+  transition:opacity 160ms var(--ease-in),transform 160ms var(--ease-in)}
+.panel-in.entra .ani{opacity:0;transform:translateY(14px);transition:none}
+#cap-tit .l{display:block;overflow:hidden;padding:0 .4em .08em;margin:0 -.4em -.08em}
+#cap-tit .l>span{display:block;
+  transition:transform 560ms var(--ease),opacity 560ms var(--ease);
+  transition-delay:calc(60ms + var(--k,0)*80ms)}
+.panel-in.sale #cap-tit .l>span{opacity:0;transform:translateY(-40%);
+  transition:transform 160ms var(--ease-in),opacity 160ms var(--ease-in)}
+.panel-in.entra #cap-tit .l>span{opacity:0;transform:translateY(102%);transition:none}
+
+/* El video no salta en seco: un fundido breve tapa el corte. */
+.marco::after{content:"";position:absolute;inset:0;background:#060608;opacity:0;
+  pointer-events:none;transition:opacity 320ms var(--ease)}
+.marco.corte::after{opacity:.72;transition:opacity 130ms var(--ease-in)}
+
+/* La marca del trabajo actual se llena mientras corre su tramo. */
+.marcador button{position:relative;overflow:hidden}
+.marcador button::after{content:"";position:absolute;inset:0;background:var(--red);
+  transform:scaleX(var(--p,0));transform-origin:left center}
+.marcador button.on,.marcador button.on:hover{background:rgba(255,255,255,.5)}
+
+/* Al bajar, cada bloque aparece una sola vez, subiendo un poco. */
+.rev{opacity:0;transform:translateY(18px);
+  transition:opacity 600ms var(--ease),transform 600ms var(--ease);
+  transition-delay:calc(var(--i,0)*70ms)}
+.rule.rev{opacity:1;transform:scaleX(0);transition:transform 900ms var(--ease)}
+.rev.visto{opacity:1;transform:none}
+
+.btn:active{transform:translateY(1px)}
+
+@media(prefers-reduced-motion:reduce){
+  .panel-in .ani,.panel-in.sale .ani,.panel-in.entra .ani,
+  #cap-tit .l>span,.panel-in.sale #cap-tit .l>span,.panel-in.entra #cap-tit .l>span,
+  .rev,.rule.rev{transform:none}
+  #cap-tit .l>span{transition-delay:0ms}
+  .btn:active{transform:none}
+}
 </style>
 
 <div id="progress"></div>
@@ -369,8 +420,8 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
              aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <p class="pista" id="pista"></p>
     <div class="panel"><div class="panel-in">
-      <div><p class="chapno" id="cap-no"></p><h2 id="cap-tit"></h2></div>
-      <div><p class="lead" id="cap-txt"></p><div class="tarifas" id="cap-tar"></div></div>
+      <div><p class="chapno ani" id="cap-no" style="--i:0"></p><h2 id="cap-tit"></h2></div>
+      <div><p class="lead ani" id="cap-txt" style="--i:2"></p><div class="tarifas ani" id="cap-tar" style="--i:3"></div></div>
     </div></div>
   </div>
   <div class="capitulos" id="capitulos"></div>

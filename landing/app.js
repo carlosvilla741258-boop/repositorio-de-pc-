@@ -167,28 +167,72 @@ let cap = -1, listo = false, bloqueado = false;
 function tarjeta(i){
   const c = CAPS[i];
   capNo.textContent = c.no;
-  capTit.innerHTML = c.t.split("\n").join("<br>");
+  /* Cada renglón va en su propia ventana, para que el título suba desde
+     detrás de su línea al cambiar de trabajo. */
+  capTit.innerHTML = c.t.split("\n").map(function(l,k){
+    return '<span class="l"><span style="--k:'+k+'">'+l+'</span></span>';
+  }).join("");
   capTxt.textContent = c.txt;
   if (c.cta){
-    capTar.className = "cta";
+    capTar.className = "cta ani";
     capTar.innerHTML = '<a class="btn" href="https://wa.me/51934965098">Pide tu presupuesto</a>'+
                        '<a class="btn ghost" href="#precios">Ver precios</a>';
   } else {
-    capTar.className = "tarifas";
+    capTar.className = "tarifas ani";
     capTar.innerHTML = (c.tar||[]).map(x =>
       '<span class="tarifa">'+x[0]+'<b class="tnum">'+x[1]+'</b></span>').join("");
   }
-  ticks.forEach((t,k) => t.classList.toggle("on", k===i));
+  ticks.forEach((t,k) => { t.classList.toggle("on", k===i); t.style.setProperty("--p", 0); });
   atras.disabled    = i === 0;
   adelante.disabled = i === CAPS.length - 1;
 }
 
-/* Entrar en un tramo: saltar a su inicio y dejarlo correr. */
+/* Cambiar el texto del escenario: lo que hay se va en 160 ms y lo nuevo
+   entra escalonado. La primera vez entra sin salida previa. */
+const panelIn = $(".panel-in"), marcoEl = $(".marco");
+let tCambio = null;
+function entra(){
+  panelIn.classList.add("entra");
+  void panelIn.offsetWidth;            // fija el punto de partida antes de soltarlo
+  panelIn.classList.remove("entra");
+}
+function cambiaTarjeta(i, primera){
+  clearTimeout(tCambio);
+  if (primera){ panelIn.classList.remove("sale"); tarjeta(i); entra(); return; }
+  panelIn.classList.add("sale");
+  tCambio = setTimeout(function(){
+    panelIn.classList.remove("sale");
+    tarjeta(i);
+    entra();
+  }, 170);
+}
+
+/* Entrar en un tramo: saltar a su inicio y dejarlo correr.
+   El salto queda tapado por un fundido de 130 ms: se oscurece, salta, y en
+   cuanto el navegador tiene el fotograma nuevo se aclara y arranca. */
+let tCorte = null, nCorte = 0;
 function irA(i){
   if (i === cap) return;
+  const primera = cap < 0;
   cap = i;
-  tarjeta(i);
+  cambiaTarjeta(i, primera);
   if (!listo) return;
+  if (primera){ salta(i); return; }
+  v.pause();
+  marcoEl.classList.add("corte");
+  const n = ++nCorte;
+  clearTimeout(tCorte);
+  tCorte = setTimeout(function(){ if (n === nCorte) salta(i); }, 130);
+}
+function salta(i){
+  let hecho = false;
+  const aclara = function(){
+    if (hecho) return; hecho = true;
+    v.removeEventListener("seeked", aclara);
+    marcoEl.classList.remove("corte");
+  };
+  v.addEventListener("seeked", aclara);
+  setTimeout(aclara, 450);               // si `seeked` no llega, no se queda a oscuras
   try { v.currentTime = CAPS[i].salto; } catch(e){}
   const intento = v.play();
   if (intento && intento.catch) intento.catch(function(){
@@ -213,10 +257,12 @@ function vigilar(){
   if (c){
     const dentro = clamp((v.currentTime - c.t0)/(c.fin - c.t0), 0, 1);
     avance.style.width = (dentro*100).toFixed(1) + "%";
+    if (ticks[cap]) ticks[cap].style.setProperty("--p", dentro.toFixed(3));
     if (v.currentTime >= c.fin){
       v.pause();
       try { v.currentTime = c.fin; } catch(e){}
       avance.style.width = "100%";
+      if (ticks[cap]) ticks[cap].style.setProperty("--p", 1);
       /* Al acabar el tramo no hace falta decir nada: la flecha derecha
          queda encendida y es la que lleva al siguiente trabajo. */
       pista.style.opacity = 0;
@@ -285,7 +331,7 @@ v.addEventListener("progress", function(){ bytes = true; });
   }, 10000);
 })(1);
 
-tarjeta(0);
+if (cap < 0) tarjeta(0);
 ejeFlechas();
 /* Con movimiento reducido el video sigue reproduciéndose —es el contenido de
    la página, no un adorno— pero se dejan a la vista los mandos del navegador
@@ -412,16 +458,75 @@ $$("[data-ba]").forEach(function(ba){
     const r = ba.getBoundingClientRect();
     set(((e.clientX - r.left)/r.width)*100);
   };
-  let drag = false;
-  ba.addEventListener("pointerdown", function(e){ drag=true; ba.setPointerCapture(e.pointerId); desde(e); });
+  let drag = false, tocado = false;
+  ba.addEventListener("pointerdown", function(e){ tocado=true; drag=true; ba.setPointerCapture(e.pointerId); desde(e); });
   ba.addEventListener("pointermove", function(e){ if(drag) desde(e); });
   ba.addEventListener("pointerup",   function(){ drag=false; });
   ba.addEventListener("pointercancel",function(){ drag=false; });
   ba.addEventListener("keydown", function(e){
+    tocado = true;
     const n = parseFloat(ba.getAttribute("aria-valuenow"))||50;
     if (e.key==="ArrowLeft"){ set(n-4); e.preventDefault(); }
     if (e.key==="ArrowRight"){ set(n+4); e.preventDefault(); }
   });
+
+  /* La primera vez que se ve, el control se mueve solo un poco a cada lado
+     y vuelve al centro: así se entiende que se puede arrastrar sin tener
+     que leerlo. Si la persona lo toca antes, se calla. */
+  if (reduce || !("IntersectionObserver" in window)) return;
+  const muestra = function(){
+    const t0 = performance.now(), D = 1700;
+    const curva = function(k){ return k<.5 ? 4*k*k*k : 1 - Math.pow(-2*k+2,3)/2; };
+    /* [momento, posición]: del centro a la izquierda, a la derecha y de vuelta. */
+    const P = [[0,50],[.3,30],[.75,70],[1,50]];
+    (function paso(t){
+      if (tocado) return;
+      const k = Math.min((t - t0)/D, 1);
+      let j = 0;
+      while (j < P.length - 2 && k > P[j+1][0]) j++;
+      const [k0,p0] = P[j], [k1,p1] = P[j+1];
+      set(p0 + (p1 - p0)*curva((k - k0)/(k1 - k0)));
+      if (k < 1) requestAnimationFrame(paso); else set(50);
+    })(t0);
+  };
+  const ob = new IntersectionObserver(function(es){
+    if (es[0].isIntersecting){ ob.disconnect(); setTimeout(muestra, 350); }
+  }, {threshold:.7});
+  ob.observe(ba);
 });
+
+/* ── Aparición al bajar ──
+   Sólo se esconde lo que todavía no se ve al cargar, y sólo si el navegador
+   puede avisar cuándo llega: si no, todo se queda visible desde el principio.
+   Al terminar se quitan las clases, para que cada bloque recupere sus propias
+   transiciones (las tarjetas de precios, los enlaces). */
+(function(){
+  if (!("IntersectionObserver" in window)) return;
+  const grupos = $$(".cifras, main section");
+  const sel = ".rule, .two > *, section > .eyebrow, .pasos > li, .plan, .note, " +
+              ".lead-service, .svc-row, .trabajo-par, .cline, .cifra-lead, .cifra-bloque";
+  const ob = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      ob.unobserve(el);
+      el.classList.add("visto");
+      const fin = 800 + (parseFloat(el.style.getPropertyValue("--i"))||0)*80;
+      setTimeout(function(){ el.classList.remove("rev","visto"); el.style.removeProperty("--i"); }, fin);
+    });
+  }, {rootMargin:"0px 0px 12% 0px"});
+  grupos.forEach(function(g){
+    let n = 0;
+    g.querySelectorAll(sel).forEach(function(el){
+      if (el.getBoundingClientRect().top < innerHeight) return;
+      el.style.setProperty("--i", Math.min(n++, 4));
+      el.classList.add("rev");
+      ob.observe(el);
+    });
+  });
+  addEventListener("beforeprint", function(){
+    $$(".rev").forEach(function(el){ el.classList.remove("rev"); });
+  });
+})();
 })();
 </script>
