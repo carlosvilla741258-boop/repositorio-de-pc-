@@ -490,7 +490,7 @@ $$("[data-ba]").forEach(function(ba){
     })(t0);
   };
   const ob = new IntersectionObserver(function(es){
-    if (es[0].isIntersecting){ ob.disconnect(); setTimeout(muestra, 350); }
+    if (es[0].isIntersecting){ ob.disconnect(); setTimeout(muestra, Math.max(350, 1250 - (performance.now() - (ba._pasada || -1e9)))); }
   }, {threshold:.7});
   ob.observe(ba);
 });
@@ -504,7 +504,7 @@ $$("[data-ba]").forEach(function(ba){
   if (!("IntersectionObserver" in window)) return;
   const grupos = $$(".cifras, main section");
   const sel = ".rule, .two > *, section > .eyebrow, .pasos > li, .plan, .note, " +
-              ".lead-service, .svc-row, .trabajo-par, .cline, .cifra-lead, .cifra-bloque";
+              ".lead-service, .svc-row, .trabajo-par > .trabajo, .ba-hint, .cline, .cifra-lead, .cifra-bloque";
   const ob = new IntersectionObserver(function(es){
     es.forEach(function(e){
       if (!e.isIntersecting) return;
@@ -527,6 +527,146 @@ $$("[data-ba]").forEach(function(ba){
   addEventListener("beforeprint", function(){
     $$(".rev").forEach(function(el){ el.classList.remove("rev"); });
   });
+})();
+
+/* ── Animaciones traídas de la Cevichería Merlín ──
+   Allí las movía GSAP; aquí son unas líneas propias para no cargar una
+   librería entera. Con «reducir movimiento» no se arma ninguna: la página
+   queda completa y quieta. */
+(function(){
+  if (reduce) return;
+  const io = "IntersectionObserver" in window;
+  const abajo = function(el){ return el.getBoundingClientRect().top > innerHeight * .9; };
+
+  /* 1. Títulos de sección letra por letra. El lector de pantalla sigue
+     leyendo la frase entera: las letras sueltas van ocultas para él. */
+  if (io) $$("section .two h2").forEach(function(h){
+    if (!abajo(h)) return;
+    const texto = h.textContent.replace(/\s+/g, " ").trim();
+    let c = 0;
+    const html = h.innerHTML.split(/<br\s*\/?>/i).map(function(linea){
+      return linea.trim().split(/\s+/).map(function(pal){
+        return '<span class="w">' + Array.from(pal).map(function(ch){
+          return '<span class="ch" style="--c:' + (c++) + '">' + ch + '</span>';
+        }).join("") + '</span>';
+      }).join(" ");
+    }).join("<br>");
+    h.innerHTML = '<span aria-hidden="true">' + html + '</span>';
+    h.setAttribute("aria-label", texto);
+    h.classList.add("parte");
+    const ob = new IntersectionObserver(function(es){
+      if (es[0].isIntersecting){ ob.disconnect(); h.classList.add("visto"); }
+    }, {rootMargin:"0px 0px -10% 0px"});
+    ob.observe(h);
+  });
+
+  /* 2. Cabecera: se aparta al bajar y vuelve al subir. Pasada la portada y
+     con un margen de 8 px, para que un temblor del dedo no la haga parpadear. */
+  const cab = $("header");
+  let yAnt = scrollY;
+  const mueveCab = function(){
+    const y = scrollY, d = y - yAnt;
+    if (Math.abs(d) < 8) return;
+    cab.classList.toggle("fuera", d > 0 && y > innerHeight * .6);
+    yAnt = y;
+  };
+  /* Si se llega a la cabecera con el teclado, se queda a la vista. */
+  cab.addEventListener("focusin", function(){ cab.classList.toggle("fuera", false); });
+
+  /* 3. Fotos de los trabajos: llegan un poco más cerca y se asientan
+     cuando el trabajo queda a media pantalla. */
+  const fotos = $$("[data-ba]");
+  const asienta = function(){
+    fotos.forEach(function(ba){
+      const r = ba.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const k = clamp((innerHeight - r.top) / (innerHeight * .75), 0, 1);  // 0 al asomar, 1 a media pantalla
+      const e = 1 - Math.pow(1 - k, 2);
+      const esc = 1 + .12 * (1 - e);
+      ba.style.setProperty("--s", esc.toFixed(4));
+      ba.style.setProperty("--py", (((esc - 1) / 2) * 70).toFixed(2) + "%");
+    });
+  };
+
+  /* 4. Y antes de eso se destapan como una pasada de soplete. */
+  if (io) fotos.forEach(function(ba){
+    if (!abajo(ba)) return;
+    ba.classList.add("tapa");
+    const ob = new IntersectionObserver(function(es){
+      if (!es[0].isIntersecting) return;
+      ob.disconnect();
+      ba._pasada = performance.now();
+      ba.classList.add("pasada");
+      setTimeout(function(){ ba.classList.toggle("tapa", false); ba.classList.toggle("pasada", false); }, 1400);
+    }, {threshold:.25});
+    ob.observe(ba);
+  });
+
+  /* 5. La frase de los años se enciende palabra por palabra al leerla. */
+  const frase = $(".cifra-txt");
+  let pals = [];
+  if (frase){
+    frase.innerHTML = frase.textContent.trim().split(/\s+/).map(function(w){
+      return '<span class="pal">' + w + '</span>';
+    }).join(" ");
+    frase.classList.add("enciende");
+    pals = Array.prototype.slice.call(frase.querySelectorAll(".pal"));
+  }
+  const enciende = function(){
+    if (!pals.length) return;
+    const r = frase.getBoundingClientRect();
+    /* De cuando asoma por el 90 % de la pantalla a cuando llega al 55 %. */
+    const k = clamp((innerHeight * .9 - r.top) / (innerHeight * .35), 0, 1);
+    const n = pals.length;
+    pals.forEach(function(p, i){
+      const o = clamp(k * (n + 2) - i, 0, 1);
+      p.style.setProperty("--o", (.14 + .86 * o).toFixed(3));
+    });
+  };
+
+  /* 6. Cinta: corre sola a paso tranquilo y se acelera con la velocidad del
+     scroll, en el sentido en que se mueve la página. Sólo trabaja mientras
+     se ve. */
+  const cinta = $(".cinta"), pista = $(".cinta-track");
+  let ancho = 0, x = 0, vel = 1, sentido = 1, viva = false, tAnt = 0, ultimaY = scrollY;
+  if (pista){
+    const base = Array.prototype.slice.call(pista.children, 0, pista.children.length / 2);
+    const mide = function(){
+      ancho = base.reduce(function(a, el){ return a + el.getBoundingClientRect().width; }, 0);
+      /* Copias suficientes para que nunca se vea el final, ni en pantalla ancha. */
+      while (pista.scrollWidth < ancho + innerWidth * 1.2)
+        base.forEach(function(el){ pista.appendChild(el.cloneNode(true)); });
+    };
+    mide();
+    addEventListener("resize", mide, {passive:true});
+    const corre = function(t){
+      if (!viva) return;
+      const dt = Math.min((t - tAnt) / 1000, .05); tAnt = t;
+      vel += (1 - vel) * Math.min(dt * 2.5, 1);               // vuelve sola a su paso
+      x -= sentido * vel * 46 * dt;                            // 46 px por segundo
+      if (x <= -ancho) x += ancho;
+      if (x > 0) x -= ancho;
+      pista.style.transform = "translate3d(" + x.toFixed(2) + "px,0,0)";
+      requestAnimationFrame(corre);
+    };
+    if (io) new IntersectionObserver(function(es){
+      viva = es[0].isIntersecting;
+      if (viva){ tAnt = performance.now(); requestAnimationFrame(corre); }
+    }).observe(cinta);
+    addEventListener("scroll", function(){
+      const d = scrollY - ultimaY; ultimaY = scrollY;
+      if (!d) return;
+      sentido = d > 0 ? 1 : -1;
+      vel = Math.min(Math.max(vel, 1 + Math.abs(d) / 6), 7);
+    }, {passive:true});
+  }
+
+  /* Un solo bucle para todo lo que depende del scroll. */
+  let pend = false;
+  const cuadro = function(){ pend = false; mueveCab(); asienta(); enciende(); };
+  addEventListener("scroll", function(){ if (!pend){ pend = true; requestAnimationFrame(cuadro); } }, {passive:true});
+  addEventListener("resize", cuadro, {passive:true});
+  cuadro();
 })();
 })();
 </script>

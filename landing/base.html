@@ -390,6 +390,51 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
   #cap-tit .l>span{transition-delay:0ms}
   .btn:active{transform:none}
 }
+
+/* ── Animaciones traídas de la Cevichería Merlín, adaptadas al taller ──
+   Sin librerías: lo mismo que allí hacía GSAP, aquí con CSS y unas líneas de
+   guion. Todo se apaga con «reducir movimiento». */
+:root{--ease-x:cubic-bezier(.16,1,.3,1)}
+
+/* 1. Títulos de sección que suben letra por letra, cada una desde detrás de
+   su propio renglón. El margen negativo deja sitio a las tildes (Í, É). */
+.parte .w{display:inline-block;overflow:hidden;vertical-align:top;
+  padding:.16em .02em .04em;margin:-.16em -.02em -.04em}
+.parte .ch{display:inline-block;transform:translateY(112%);
+  transition:transform 820ms var(--ease-x);transition-delay:calc(var(--c,0)*24ms)}
+.parte.visto .ch{transform:none}
+
+/* 2. La cabecera se aparta al bajar y vuelve en cuanto se sube. */
+header{transition:transform 350ms var(--ease)}
+header.fuera{transform:translateY(-100%)}
+
+/* 3 y 4. Fotos de los trabajos: se destapan de izquierda a derecha con borde
+   suave, como una pasada de soplete, y al bajar se asientan desde un poco más
+   cerca. El recorte del «antes» se corrige con la misma escala para que siga
+   cayendo justo en la línea del control. */
+.ba img{transform:translateY(var(--py,0%)) scale(var(--s,1));will-change:transform}
+.ba .before{clip-path:inset(0 calc(100% - (50% + (var(--pos) - 50%) / var(--s,1))) 0 0)}
+.ba.tapa{-webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 58%);
+  mask-image:linear-gradient(90deg,#000 42%,transparent 58%);
+  -webkit-mask-size:260% 100%;mask-size:260% 100%;
+  -webkit-mask-position:100% 0;mask-position:100% 0;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.ba.tapa.pasada{-webkit-mask-position:0 0;mask-position:0 0;
+  transition:-webkit-mask-position 1300ms var(--ease),mask-position 1300ms var(--ease)}
+
+/* 5. La frase se enciende palabra por palabra mientras se lee. */
+.enciende .pal{opacity:var(--o,.14);transition:opacity 120ms linear}
+
+/* 6. Cinta con los servicios: corre sola y se acelera con el scroll. */
+.cinta{overflow:hidden;border-block:1px solid var(--line);background:var(--ground);
+  padding-block:var(--s4);margin-bottom:var(--s6)}
+.cinta-track{display:flex;width:max-content;will-change:transform}
+.cinta-track span{font-family:var(--display);font-weight:500;text-transform:uppercase;
+  font-size:clamp(22px,3vw,40px);letter-spacing:.04em;line-height:1;white-space:nowrap;
+  display:inline-flex;align-items:center}
+.cinta-track span::after{content:"";width:.28em;height:.28em;background:var(--red);
+  margin-inline:.9em;transform:rotate(45deg);flex:none}
+.cinta-track span:nth-child(even){color:transparent;-webkit-text-stroke:1px #6b6b74}
 </style>
 
 <div id="progress"></div>
@@ -426,6 +471,8 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
   </div>
   <div class="capitulos" id="capitulos"></div>
 </div>
+
+<div class="cinta" aria-hidden="true"><div class="cinta-track"><span>Planchado</span><span>Enderezado</span><span>Pintura</span><span>Pulido</span><span>Cerámico</span><span>Pintado de aros</span><span>Planchado</span><span>Enderezado</span><span>Pintura</span><span>Pulido</span><span>Cerámico</span><span>Pintado de aros</span></div></div>
 
 <div class="wrap"><div class="cifras">
   <div class="cifra-lead">
