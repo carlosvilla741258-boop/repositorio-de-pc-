@@ -1,8 +1,12 @@
-Estos tres archivos son la web lista para subir. Los tres juntos, en la misma
-carpeta, sin subcarpetas:
+Esta carpeta es la web tal cual se publica (Vercel la sirve desde aquí). Todo
+junto, en la misma carpeta, sin subcarpetas:
 
-    index.html      la página entera, con las fotos y el logo dentro
+    index.html      la página
     proceso.mp4     el video
     proceso.webm    el mismo video, más liviano, para los navegadores que lo entienden
+    portada.jpg     la imagen que se ve mientras el video carga
+    logo.png        el logo, también icono de la pestaña
+    compartir.jpg   la foto que enseñan WhatsApp y Facebook al pegar el enlace
+    antes.jpg, despues.jpg, carro-*.jpg, aro-*.jpg   las fotos de la galería
 
 No se generan a mano: salen de "python3 arma.py" en la carpeta de arriba.

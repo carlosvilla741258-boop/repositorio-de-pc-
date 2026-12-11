@@ -2,7 +2,7 @@ import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const b = await chromium.launch();
 for (const w of [1440, 390]){
   const p = await b.newPage({viewport:{width:w,height:1000}});
-  await p.goto('file:///tmp/claude-0/scratch/final/landing.html',{waitUntil:'load'});
+  await p.goto('file:///tmp/claude-0/scratch/final/landing.html?sin-intro',{waitUntil:'load'});
   await p.waitForTimeout(1000);
   const r = await p.evaluate(()=>{
     const pares=[...document.querySelectorAll('.trabajo-par')];

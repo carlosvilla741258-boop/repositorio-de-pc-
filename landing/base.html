@@ -1,7 +1,46 @@
+<!doctype html>
+<html lang="es">
 <meta charset="utf-8">
 <title>Abarca Factoría</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Planchado, pintura, pulido, cerámico y pintado de aros en San Juan de Lurigancho, Lima. Mira en video lo que le hacemos a tu carro.">
+<meta name="theme-color" content="#0c0c0e">
+<script>
+/* Pantalla de entrada: sólo la primera vez en esta pestaña. Se decide aquí,
+   antes de dibujar nada, para que la página no asome un instante antes del
+   video. `?sin-intro` la salta (lo usan las pruebas). Sin guion, sin
+   sessionStorage o sin la clase, no hay intro: la página entra directa. */
+try{ if (!/[?&]sin-intro/.test(location.search) && !sessionStorage.getItem("abarca-intro"))
+  document.documentElement.classList.add("intro-on"); }catch(e){}
+</script>
+<!-- Lo que enseña WhatsApp o Facebook al pegar el enlace. La imagen va con
+     dirección completa: quien la pide es el servidor de WhatsApp, no la página. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:site_name" content="Abarca Factoría">
+<meta property="og:title" content="Abarca Factoría · Planchado, pintura y pulido">
+<meta property="og:description" content="Taller de carrocería en San Juan de Lurigancho, Lima. Mira en video lo que le hacemos a tu carro y pide tu presupuesto por WhatsApp.">
+<meta property="og:url" content="https://abarca-factoria-lima.vercel.app/">
+<meta property="og:image" content="https://abarca-factoria-lima.vercel.app/compartir.jpg">
+<meta property="og:image:width" content="784">
+<meta property="og:image:height" content="410">
+<meta property="og:image:alt" content="Datsun rojo recién pintado en Abarca Factoría">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Ficha del negocio para Google: dirección, teléfono y horario tal como
+     están en la sección de contacto. -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"AutoBodyShop",
+ "name":"Abarca Factoría","url":"https://abarca-factoria-lima.vercel.app/",
+ "image":"https://abarca-factoria-lima.vercel.app/compartir.jpg",
+ "telephone":"+51934965098","email":"factoryabarca@gmail.com",
+ "address":{"@type":"PostalAddress","streetAddress":"Av. Santa Rosa de Lima 752",
+   "addressLocality":"San Juan de Lurigancho","addressRegion":"Lima",
+   "postalCode":"15434","addressCountry":"PE"},
+ "openingHoursSpecification":[
+   {"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"08:00","closes":"18:00"},
+   {"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"08:00","closes":"14:00"}],
+ "sameAs":["https://www.instagram.com/factoryabarca2026/","https://www.tiktok.com/@abarcafactory"]}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
@@ -308,8 +347,180 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
 .cap-est{border-top:1px solid var(--line);padding-top:var(--s4)}
 .aviso-est{color:var(--red);font-size:14px;letter-spacing:.04em;margin:0}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ── Movimiento ───────────────────────────────────────────────────
+   Una sola curva para toda la página y tres duraciones: 160 ms para lo que
+   sale, 460–560 ms para lo que entra, 600 ms para lo que aparece al bajar.
+   Lo que sale se va rápido y lo que entra llega con calma: así el cambio se
+   lee como una sola acción y no como dos.
+   Con «reducir movimiento» nada se desplaza: sólo se funde. */
+:root{--ease:cubic-bezier(.2,.7,.2,1);--ease-in:cubic-bezier(.5,0,.75,0)}
+
+/* Cambio de trabajo: el texto se va, el título sube línea a línea desde
+   detrás de su renglón, y el resto lo sigue escalonado. */
+.panel-in .ani{transition:opacity 460ms var(--ease),transform 460ms var(--ease);
+  transition-delay:calc(var(--i,0)*70ms)}
+.panel-in.sale .ani{opacity:0;transform:translateY(-6px);
+  transition:opacity 160ms var(--ease-in),transform 160ms var(--ease-in)}
+.panel-in.entra .ani{opacity:0;transform:translateY(14px);transition:none}
+#cap-tit .l{display:block;overflow:hidden;padding:0 .4em .08em;margin:0 -.4em -.08em}
+#cap-tit .l>span{display:block;
+  transition:transform 560ms var(--ease),opacity 560ms var(--ease);
+  transition-delay:calc(60ms + var(--k,0)*80ms)}
+.panel-in.sale #cap-tit .l>span{opacity:0;transform:translateY(-40%);
+  transition:transform 160ms var(--ease-in),opacity 160ms var(--ease-in)}
+.panel-in.entra #cap-tit .l>span{opacity:0;transform:translateY(102%);transition:none}
+
+/* El video no salta en seco: un fundido breve tapa el corte. */
+.marco::after{content:"";position:absolute;inset:0;background:#060608;opacity:0;
+  pointer-events:none;transition:opacity 320ms var(--ease)}
+.marco.corte::after{opacity:.72;transition:opacity 130ms var(--ease-in)}
+
+/* La marca del trabajo actual se llena mientras corre su tramo. */
+.marcador button{position:relative;overflow:hidden}
+.marcador button::after{content:"";position:absolute;inset:0;background:var(--red);
+  transform:scaleX(var(--p,0));transform-origin:left center}
+.marcador button.on,.marcador button.on:hover{background:rgba(255,255,255,.5)}
+
+/* Al bajar, cada bloque aparece una sola vez, subiendo un poco. */
+.rev{opacity:0;transform:translateY(18px);
+  transition:opacity 600ms var(--ease),transform 600ms var(--ease);
+  transition-delay:calc(var(--i,0)*70ms)}
+.rule.rev{opacity:1;transform:scaleX(0);transition:transform 900ms var(--ease)}
+.rev.visto{opacity:1;transform:none}
+
+.btn:active{transform:translateY(1px)}
+
+@media(prefers-reduced-motion:reduce){
+  .panel-in .ani,.panel-in.sale .ani,.panel-in.entra .ani,
+  #cap-tit .l>span,.panel-in.sale #cap-tit .l>span,.panel-in.entra #cap-tit .l>span,
+  .rev,.rule.rev{transform:none}
+  #cap-tit .l>span{transition-delay:0ms}
+  .btn:active{transform:none}
+}
+
+/* ── Animaciones traídas de la Cevichería Merlín, adaptadas al taller ──
+   Sin librerías: lo mismo que allí hacía GSAP, aquí con CSS y unas líneas de
+   guion. Todo se apaga con «reducir movimiento». */
+:root{--ease-x:cubic-bezier(.16,1,.3,1)}
+
+/* 1. Títulos de sección que suben letra por letra, cada una desde detrás de
+   su propio renglón. El margen negativo deja sitio a las tildes (Í, É). */
+.parte .w{display:inline-block;overflow:hidden;vertical-align:top;
+  padding:.16em .02em .04em;margin:-.16em -.02em -.04em}
+.parte .ch{display:inline-block;transform:translateY(112%);
+  transition:transform 820ms var(--ease-x);transition-delay:calc(var(--c,0)*24ms)}
+.parte.visto .ch{transform:none}
+
+/* 2. La cabecera se aparta al bajar y vuelve en cuanto se sube. */
+header{transition:transform 350ms var(--ease)}
+header.fuera{transform:translateY(-100%)}
+
+/* 3 y 4. Fotos de los trabajos: se destapan de izquierda a derecha con borde
+   suave, como una pasada de soplete, y al bajar se asientan desde un poco más
+   cerca. El recorte del «antes» se corrige con la misma escala para que siga
+   cayendo justo en la línea del control. */
+.ba img{transform:translateY(var(--py,0%)) scale(var(--s,1));will-change:transform}
+.ba .before{clip-path:inset(0 calc(100% - (50% + (var(--pos) - 50%) / var(--s,1))) 0 0)}
+.ba.tapa{-webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 58%);
+  mask-image:linear-gradient(90deg,#000 42%,transparent 58%);
+  -webkit-mask-size:260% 100%;mask-size:260% 100%;
+  -webkit-mask-position:100% 0;mask-position:100% 0;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.ba.tapa.pasada{-webkit-mask-position:0 0;mask-position:0 0;
+  transition:-webkit-mask-position 1300ms var(--ease),mask-position 1300ms var(--ease)}
+
+/* 5. La frase se enciende palabra por palabra mientras se lee. */
+.enciende .pal{opacity:var(--o,.14);transition:opacity 120ms linear}
+
+/* 6. Cinta con los servicios: corre sola y se acelera con el scroll. */
+.cinta{overflow:hidden;border-block:1px solid var(--line);background:var(--ground);
+  padding-block:var(--s4);margin-bottom:var(--s6)}
+.cinta-track{display:flex;width:max-content;will-change:transform}
+.cinta-track span{font-family:var(--display);font-weight:500;text-transform:uppercase;
+  font-size:clamp(22px,3vw,40px);letter-spacing:.04em;line-height:1;white-space:nowrap;
+  display:inline-flex;align-items:center}
+.cinta-track span::after{content:"";width:.28em;height:.28em;background:var(--red);
+  margin-inline:.9em;transform:rotate(45deg);flex:none}
+.cinta-track span:nth-child(even){color:transparent;-webkit-text-stroke:1px #6b6b74}
+
+/* ── Pantalla de entrada ─────────────────────────────────────────
+   El carro entra derrapando, deja el nombre y termina en el logo. Video
+   vertical en pantallas altas y horizontal en las anchas. Al acabar se
+   funde y la página ya está detrás, lista. */
+.intro{display:none}
+.intro-on,.intro-on body{overflow:hidden}
+.intro-on .intro{display:block;position:fixed;inset:0;z-index:100;background:#000;
+  transition:opacity 700ms var(--ease)}
+.intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transition:transform 900ms var(--ease)}
+.intro-logo{display:none}
+.intro.solo-logo video{display:none}
+.intro.solo-logo .intro-logo{display:block;position:absolute;left:50%;top:50%;
+  width:min(30vw,140px);height:auto;transform:translate(-50%,-50%)}
+.intro-saltar{position:absolute;right:max(16px,env(safe-area-inset-right));
+  bottom:max(20px,env(safe-area-inset-bottom));font-family:var(--display);font-size:13px;
+  letter-spacing:.16em;text-transform:uppercase;color:#d6d1ca;background:rgba(0,0,0,.45);
+  border:1px solid rgba(255,255,255,.3);padding:10px 16px;cursor:pointer;
+  opacity:0;animation:intro-boton 400ms 800ms forwards}
+.intro-saltar:hover,.intro-saltar:focus-visible{color:#fff;border-color:rgba(255,255,255,.7)}
+@keyframes intro-boton{to{opacity:1}}
+.intro.sale{opacity:0;pointer-events:none}
+.intro.sale video{transform:scale(1.05)}
+@media(prefers-reduced-motion:reduce){
+  .intro-saltar{animation:none;opacity:1}
+  .intro.sale video{transform:none}
+}
 </style>
 
+<div class="intro" id="intro">
+  <video id="intro-v" muted playsinline preload="auto" disableremoteplayback
+         data-pc="__INTRO_PC__" data-movil="__INTRO_MOVIL__"></video>
+  <img class="intro-logo" src="__LOGO__" alt="">
+  <button class="intro-saltar" type="button">Saltar intro</button>
+</div>
+<script>
+/* La intro nunca puede dejar a nadie fuera: si el video no arranca en 3 s,
+   si el navegador no deja reproducirlo, si falla o si se traba, se entra
+   igual; y pase lo que pase, a los 12 s se entra. `window.abarcaIntro` avisa al resto de la
+   página de cuándo arrancar su propio video. */
+(function(){
+  var raiz = document.documentElement, caja = document.getElementById("intro");
+  var hecho = false, listo;
+  window.abarcaIntro = new Promise(function(r){ listo = r; });
+  if (!raiz.classList.contains("intro-on")){ caja.parentNode.removeChild(caja); listo(); return; }
+  function fin(){
+    if (hecho) return; hecho = true;
+    try{ sessionStorage.setItem("abarca-intro", "1"); }catch(e){}
+    caja.classList.add("sale");
+    listo();
+    setTimeout(function(){
+      raiz.classList.remove("intro-on");
+      if (caja.parentNode) caja.parentNode.removeChild(caja);
+    }, 700);
+  }
+  caja.querySelector(".intro-saltar").addEventListener("click", fin);
+  addEventListener("keydown", function(e){ if (e.key === "Escape") fin(); });
+  /* Con «reducir movimiento»: sólo el logo, un instante. */
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches){
+    caja.classList.add("solo-logo"); setTimeout(fin, 1100); return;
+  }
+  var v = document.getElementById("intro-v");
+  v.src = matchMedia("(max-aspect-ratio: 1/1)").matches ? v.getAttribute("data-movil")
+                                                        : v.getAttribute("data-pc");
+  /* Mientras el video avance, se le deja terminar. Si se queda trabado más
+     de 2,5 s esperando datos (conexión muy lenta), se entra a la página. */
+  var arranco = false, trabado = null;
+  v.addEventListener("playing", function(){ arranco = true; clearTimeout(trabado); });
+  v.addEventListener("waiting", function(){ clearTimeout(trabado); trabado = setTimeout(fin, 2500); });
+  v.addEventListener("ended", fin);
+  v.addEventListener("error", fin);
+  var intento = v.play();
+  if (intento && intento.catch) intento.catch(fin);
+  setTimeout(function(){ if (!arranco) fin(); }, 3000);
+  setTimeout(fin, 12000);
+})();
+</script>
 <div id="progress"></div>
 <header><div class="wrap bar">
   <a class="brand" href="#top"><!--LOGO--><span>Abarca <b>Factoría</b></span></a>
@@ -338,12 +549,14 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
              aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <p class="pista" id="pista"></p>
     <div class="panel"><div class="panel-in">
-      <div><p class="chapno" id="cap-no"></p><h2 id="cap-tit"></h2></div>
-      <div><p class="lead" id="cap-txt"></p><div class="tarifas" id="cap-tar"></div></div>
+      <div><p class="chapno ani" id="cap-no" style="--i:0"></p><h2 id="cap-tit"></h2></div>
+      <div><p class="lead ani" id="cap-txt" style="--i:2"></p><div class="tarifas ani" id="cap-tar" style="--i:3"></div></div>
     </div></div>
   </div>
   <div class="capitulos" id="capitulos"></div>
 </div>
+
+<div class="cinta" aria-hidden="true"><div class="cinta-track"><span>Planchado</span><span>Enderezado</span><span>Pintura</span><span>Pulido</span><span>Cerámico</span><span>Pintado de aros</span><span>Planchado</span><span>Enderezado</span><span>Pintura</span><span>Pulido</span><span>Cerámico</span><span>Pintado de aros</span></div></div>
 
 <div class="wrap"><div class="cifras">
   <div class="cifra-lead">
@@ -452,8 +665,8 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
     <article class="trabajo-par">
       <div><div class="ba" data-ba tabindex="0" role="slider" aria-label="Comparador antes y después"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-        <img draggable="false" class="after" src="__DESPUES__" alt="El mismo carro terminado, pintado de rojo">
-        <img draggable="false" class="before" src="__ANTES__" alt="El carro en lámina y masilla, antes de pintarlo">
+        <img draggable="false" loading="lazy" decoding="async" class="after" src="__DESPUES__" alt="El mismo carro terminado, pintado de rojo">
+        <img draggable="false" loading="lazy" decoding="async" class="before" src="__ANTES__" alt="El carro en lámina y masilla, antes de pintarlo">
         <span class="tag l">Antes</span><span class="tag r">Después</span>
         <div class="divider"></div><div class="knob">◂▸</div></div>
         <p class="ba-hint">Las dos fotos están tomadas desde el mismo punto: al arrastrar, el carro no se mueve — sólo cambia.</p></div>
@@ -465,8 +678,8 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
     <article class="trabajo-par">
       <div><div class="ba" data-ba tabindex="0" role="slider" aria-label="Comparador antes y después"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-        <img draggable="false" class="after" src="__CARRO_DESPUES__" alt="La misma esquina del carro terminada, en negro brillante y con el aro dorado puesto">
-        <img draggable="false" class="before" src="__CARRO_ANTES__" alt="La misma esquina del carro en masilla y enmascarada, sobre caballetes y sin la rueda">
+        <img draggable="false" loading="lazy" decoding="async" class="after" src="__CARRO_DESPUES__" alt="La misma esquina del carro terminada, en negro brillante y con el aro dorado puesto">
+        <img draggable="false" loading="lazy" decoding="async" class="before" src="__CARRO_ANTES__" alt="La misma esquina del carro en masilla y enmascarada, sobre caballetes y sin la rueda">
         <span class="tag l">Antes</span><span class="tag r">Después</span>
         <div class="divider"></div><div class="knob">◂▸</div></div></div>
       <div class="trabajo"><h3 class="rotulo">Planchado<br>y pintura</h3></div>
@@ -474,8 +687,8 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
     <article class="trabajo-par">
       <div><div class="ba" data-ba tabindex="0" role="slider" aria-label="Comparador antes y después"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-        <img draggable="false" class="after" src="__ARO_DESPUES__" alt="El mismo aro terminado, pintado en dorado brillante">
-        <img draggable="false" class="before" src="__ARO_ANTES__" alt="El aro decapado hasta el metal, con restos de óxido y sin pintura">
+        <img draggable="false" loading="lazy" decoding="async" class="after" src="__ARO_DESPUES__" alt="El mismo aro terminado, pintado en dorado brillante">
+        <img draggable="false" loading="lazy" decoding="async" class="before" src="__ARO_ANTES__" alt="El aro decapado hasta el metal, con restos de óxido y sin pintura">
         <span class="tag l">Antes</span><span class="tag r">Después</span>
         <div class="divider"></div><div class="knob">◂▸</div></div></div>
       <div class="trabajo"><h3 class="rotulo">Pintado<br>de aros</h3></div>
@@ -497,7 +710,8 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
       <div class="cline"><dt>Email</dt>
         <dd><a href="mailto:factoryabarca@gmail.com">factoryabarca@gmail.com</a></dd></div>
       <div class="cline"><dt>Dirección</dt>
-        <dd>Av. Sta. Rosa de Lima 752<br>San Juan de Lurigancho 15434</dd></div>
+        <dd><a href="https://www.google.com/maps/search/?api=1&amp;query=Av.+Santa+Rosa+de+Lima+752%2C+San+Juan+de+Lurigancho+15434%2C+Lima"
+               target="_blank" rel="noopener">Av. Sta. Rosa de Lima 752<br>San Juan de Lurigancho 15434</a></dd></div>
     </dl>
     <dl>
       <div class="cline"><dt>Horario</dt>
@@ -505,7 +719,9 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
           <span style="color:var(--muted)">Domingos · cerrado</span></dd></div>
       <div class="cline"><dt>RUC</dt><dd class="tnum">20612357421</dd></div>
       <div class="cline"><dt>Redes</dt>
-        <dd>Facebook · Abarca Sac<br>Instagram · factoryabarca2026<br>TikTok · abarcafactory</dd></div>
+        <dd>Facebook · Abarca Sac<br>
+          <a href="https://www.instagram.com/factoryabarca2026/" target="_blank" rel="noopener">Instagram · factoryabarca2026</a><br>
+          <a href="https://www.tiktok.com/@abarcafactory" target="_blank" rel="noopener">TikTok · abarcafactory</a></dd></div>
     </dl>
   </div>
 </section>

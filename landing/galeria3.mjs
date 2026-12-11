@@ -2,13 +2,17 @@ import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const b = await chromium.launch();
 const p = await b.newPage({viewport:{width:1440,height:1000}});
 const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file:///tmp/claude-0/scratch/final/landing.html',{waitUntil:'load'});
+await p.goto('file:///tmp/claude-0/scratch/final/landing.html?sin-intro',{waitUntil:'load'});
 await p.waitForTimeout(1200);
 // la página tiene scroll suave: sin esto scrollIntoView anima y las
 // coordenadas se leen antes de que el elemento llegue a su sitio
 await p.addStyleTag({content:'html{scroll-behavior:auto !important}'});
 
 console.log('comparadores:', await p.evaluate(()=>document.querySelectorAll('.ba').length));
+// Las fotos de la galería se cargan al llegar a ellas (loading="lazy"):
+// se baja a cada comparador, como haría una persona, antes de comprobarlas.
+for (const n of await p.$$('.ba')) { await n.scrollIntoViewIfNeeded(); await p.waitForTimeout(250); }
+await p.waitForFunction(()=>[...document.querySelectorAll('.ba img')].every(i=>i.complete), null, {timeout:8000}).catch(()=>{});
 console.log('imágenes:', await p.evaluate(()=>
   [...document.querySelectorAll('.ba img')].map(i=>i.complete&&i.naturalWidth>0?'ok':'FALLA').join(' ')));
 

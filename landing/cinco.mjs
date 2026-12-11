@@ -2,7 +2,7 @@ import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const b = await chromium.launch();
 const p = await b.newPage({viewport:{width:1440,height:1000}});
 const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file:///tmp/claude-0/scratch/final/landing.html',{waitUntil:'load'});
+await p.goto('file:///tmp/claude-0/scratch/final/landing.html?sin-intro',{waitUntil:'load'});
 await p.waitForTimeout(1200);
 const r = await p.evaluate(()=>{
   const t = s => [...document.querySelectorAll(s)].map(e=>e.textContent.trim());

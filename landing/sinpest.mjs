@@ -1,7 +1,7 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const b = await chromium.launch();
 const p = await b.newPage({viewport:{width:1440,height:940}});
-await p.goto('file:///tmp/claude-0/scratch/final/landing.html',{waitUntil:'load'});
+await p.goto('file:///tmp/claude-0/scratch/final/landing.html?sin-intro',{waitUntil:'load'});
 await p.waitForTimeout(1200);
 for (let i=0;i<3;i++){
   await p.evaluate(()=>{const e=document.getElementById('precios');

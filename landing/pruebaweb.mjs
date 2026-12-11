@@ -1,5 +1,5 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
-const URL='http://127.0.0.1:8750/index.html';
+const URL='http://127.0.0.1:8750/index.html?sin-intro';
 const FIN=[7.98,16.23,24.48,32.73,40.98,49.23];
 const b = await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 const p = await b.newPage({viewport:{width:1440,height:900}});
@@ -10,6 +10,10 @@ await p.waitForTimeout(2500);
 await p.addStyleTag({content:'html{scroll-behavior:auto !important}'});
 
 console.log('fuente de video elegida:', await p.evaluate(()=>v.currentSrc.split('/').pop()));
+// Las fotos de la galería se cargan al llegar a ellas (loading="lazy"):
+// se baja a cada comparador, como haría una persona, antes de comprobarlas.
+for (const n of await p.$$('.ba')) { await n.scrollIntoViewIfNeeded(); await p.waitForTimeout(250); }
+await p.waitForFunction(()=>[...document.querySelectorAll('.ba img')].every(i=>i.complete), null, {timeout:8000}).catch(()=>{});
 console.log('imágenes de la galería:', await p.evaluate(()=>
   [...document.querySelectorAll('.ba img')].map(i=>i.complete&&i.naturalWidth>0?'ok':'FALLA').join(' ')));
 console.log('logo:', await p.evaluate(()=>{const l=document.querySelector('.brand .logo');

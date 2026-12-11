@@ -3,7 +3,7 @@ const b = await chromium.launch();
 for (const [w,h,n] of [[1440,900,'pa_d'],[390,844,'pa_m']]){
   const p = await b.newPage({viewport:{width:w,height:h}});
   const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-  await p.goto('file:///tmp/claude-0/scratch/final/landing.html',{waitUntil:'load'});
+  await p.goto('file:///tmp/claude-0/scratch/final/landing.html?sin-intro',{waitUntil:'load'});
   await p.waitForTimeout(900);
   await p.evaluate(()=>document.querySelector('.pasos').scrollIntoView({block:'center'}));
   await p.waitForTimeout(400);

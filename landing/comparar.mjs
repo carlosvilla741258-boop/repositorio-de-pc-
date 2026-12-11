@@ -1,7 +1,7 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const b = await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const sitios = [['file:///tmp/claude-0/scratch/final/landing.html','A'],
-                ['http://127.0.0.1:8750/index.html','B']];
+const sitios = [['file:///tmp/claude-0/scratch/final/landing.html?sin-intro','A'],
+                ['http://127.0.0.1:8750/index.html?sin-intro','B']];
 for (const [url,n] of sitios){
   for (const [w,h,etq] of [[1440,900,'d'],[390,844,'m']]){
     const p = await b.newPage({viewport:{width:w,height:h}, isMobile:etq==='m', hasTouch:etq==='m'});

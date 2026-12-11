@@ -3,7 +3,7 @@ const FIN = [7.98, 16.23, 24.48, 32.73, 40.98, 49.23];
 const b = await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 const p = await b.newPage({viewport:{width:1440,height:900}});
 const errs=[]; p.on('pageerror',e=>errs.push('JS: '+e.message));
-await p.goto('file:///tmp/claude-0/scratch/final/landing.html',{waitUntil:'load'});
+await p.goto('file:///tmp/claude-0/scratch/final/landing.html?sin-intro',{waitUntil:'load'});
 await p.waitForTimeout(1500);
 
 console.log('alto del escenario:', await p.evaluate(()=>{
