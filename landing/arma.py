@@ -18,22 +18,30 @@ TIPOS = {".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",
 logo = next((f for f in ("logo.svg","logo.png","logo.webp","logo.jpg","logo.jpeg")
              if os.path.exists(f)), None)
 if logo:
-    d = uri(logo, TIPOS[os.path.splitext(logo)[1]])
+    d = "__LOGO__"
     html = html.replace("<!--LOGO-->",
         '<img class="logo" src="%s" alt="Logo de Abarca Factoría">' % d)
-    html = '<link rel="icon" href="%s">\n' % d + html
-    print("logo: %s incrustado, y puesto como icono de pestaña" % logo)
+    # Detrás del charset, nunca delante: el navegador sólo busca la
+    # codificación en los primeros 1024 bytes, y antes del doctype el
+    # documento entero cae en modo de compatibilidad antigua.
+    html = html.replace('<meta name="viewport"', '<link rel="icon" href="%s">\n<meta name="viewport"' % d, 1)
+    print("logo: %s, también como icono de pestaña" % logo)
 else:
     print("logo: no hay archivo — la marca queda en texto")
 
-html = html.replace("__POSTER__",  uri("g960.jpg",   "image/jpeg"))
-html = html.replace("__ANTES__",   uri("antes.jpg",  "image/jpeg"))
-html = html.replace("__DESPUES__", uri("despues.jpg","image/jpeg"))
-for marca, arch in (("__CARRO_ANTES__","carro-antes.jpg"), ("__CARRO_DESPUES__","carro-despues.jpg"),
-                    ("__ARO_ANTES__","aro-antes.jpg"),     ("__ARO_DESPUES__","aro-despues.jpg")):
+# Marca de la plantilla → (archivo de origen, nombre con que se publica).
+IMAGENES = (("__POSTER__","g960.jpg","portada.jpg"),
+            ("__ANTES__","antes.jpg","antes.jpg"), ("__DESPUES__","despues.jpg","despues.jpg"),
+            ("__CARRO_ANTES__","carro-antes.jpg","carro-antes.jpg"),
+            ("__CARRO_DESPUES__","carro-despues.jpg","carro-despues.jpg"),
+            ("__ARO_ANTES__","aro-antes.jpg","aro-antes.jpg"),
+            ("__ARO_DESPUES__","aro-despues.jpg","aro-despues.jpg"))
+plantilla = html.replace("<!--JS-->", app)
+html = plantilla
+if logo: html = html.replace("__LOGO__", uri(logo, TIPOS[os.path.splitext(logo)[1]]))
+for marca, arch, _ in IMAGENES:
     html = html.replace(marca, uri(arch, "image/jpeg"))
 html = html.replace("<!--FUENTES-->", fuentes)
-html = html.replace("<!--JS-->", app)
 open("landing.html","w",encoding="utf-8").write(html)
 print("landing.html  %.2f MB" % (os.path.getsize("landing.html")/1048576))
 
@@ -41,13 +49,26 @@ print("landing.html  %.2f MB" % (os.path.getsize("landing.html")/1048576))
 # Igual que landing.html salvo en una cosa: el video va en archivos sueltos.
 # Safari —iPhone, iPad y Mac— no reproduce video incrustado en un data URI,
 # porque para arrancar necesita pedirlo por trozos y un data URI no lo
-# permite. Las imágenes sí se quedan dentro: pesan poco y así no hay forma
-# de que falte ninguna al subirlas.
+# permite.
+# Las imágenes también van sueltas. Metidas dentro, el HTML pesaba 0,7 MB y
+# en un celular con datos no se dibujaba nada hasta bajarlo entero; sueltas,
+# la página llega en un suspiro, las fotos de la galería esperan a que el
+# visitante llegue a ellas (loading="lazy") y el navegador las guarda entre
+# visitas. Con Vercel publicando desde el repositorio ya no hay riesgo de
+# olvidarse alguna al subir.
 import shutil
 os.makedirs("web", exist_ok=True)
-web = html.replace(fuentes,
+web = plantilla.replace("<!--FUENTES-->",
     '<source src="proceso.mp4" type="video/mp4">'
     '<source src="proceso.webm" type="video/webm">')
+for marca, arch, dest in IMAGENES:
+    web = web.replace(marca, dest)
+    shutil.copyfile(arch, "web/" + dest)
+if logo:
+    dest = "logo" + os.path.splitext(logo)[1]
+    web = web.replace("__LOGO__", dest)
+    shutil.copyfile(logo, "web/" + dest)
+shutil.copyfile("compartir.jpg", "web/compartir.jpg")
 open("web/index.html", "w", encoding="utf-8").write(web)
 for orig, dest in (("g960.mp4","web/proceso.mp4"), ("g960.webm","web/proceso.webm")):
     shutil.copyfile(orig, dest)

@@ -10,6 +10,10 @@ await p.waitForTimeout(2500);
 await p.addStyleTag({content:'html{scroll-behavior:auto !important}'});
 
 console.log('fuente de video elegida:', await p.evaluate(()=>v.currentSrc.split('/').pop()));
+// Las fotos de la galería se cargan al llegar a ellas (loading="lazy"):
+// se baja a cada comparador, como haría una persona, antes de comprobarlas.
+for (const n of await p.$$('.ba')) { await n.scrollIntoViewIfNeeded(); await p.waitForTimeout(250); }
+await p.waitForFunction(()=>[...document.querySelectorAll('.ba img')].every(i=>i.complete), null, {timeout:8000}).catch(()=>{});
 console.log('imágenes de la galería:', await p.evaluate(()=>
   [...document.querySelectorAll('.ba img')].map(i=>i.complete&&i.naturalWidth>0?'ok':'FALLA').join(' ')));
 console.log('logo:', await p.evaluate(()=>{const l=document.querySelector('.brand .logo');
