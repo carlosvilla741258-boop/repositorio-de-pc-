@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Planchado, pintura, pulido, cerámico y pintado de aros en San Juan de Lurigancho, Lima. Mira en video lo que le hacemos a tu carro.">
 <meta name="theme-color" content="#0c0c0e">
+<script>
+/* Pantalla de entrada: sólo la primera vez en esta pestaña. Se decide aquí,
+   antes de dibujar nada, para que la página no asome un instante antes del
+   video. `?sin-intro` la salta (lo usan las pruebas). Sin guion, sin
+   sessionStorage o sin la clase, no hay intro: la página entra directa. */
+try{ if (!/[?&]sin-intro/.test(location.search) && !sessionStorage.getItem("abarca-intro"))
+  document.documentElement.classList.add("intro-on"); }catch(e){}
+</script>
 <!-- Lo que enseña WhatsApp o Facebook al pegar el enlace. La imagen va con
      dirección completa: quien la pide es el servidor de WhatsApp, no la página. -->
 <meta property="og:type" content="website">
@@ -435,8 +443,84 @@ header.fuera{transform:translateY(-100%)}
 .cinta-track span::after{content:"";width:.28em;height:.28em;background:var(--red);
   margin-inline:.9em;transform:rotate(45deg);flex:none}
 .cinta-track span:nth-child(even){color:transparent;-webkit-text-stroke:1px #6b6b74}
+
+/* ── Pantalla de entrada ─────────────────────────────────────────
+   El carro entra derrapando, deja el nombre y termina en el logo. Video
+   vertical en pantallas altas y horizontal en las anchas. Al acabar se
+   funde y la página ya está detrás, lista. */
+.intro{display:none}
+.intro-on,.intro-on body{overflow:hidden}
+.intro-on .intro{display:block;position:fixed;inset:0;z-index:100;background:#000;
+  transition:opacity 700ms var(--ease)}
+.intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transition:transform 900ms var(--ease)}
+.intro-logo{display:none}
+.intro.solo-logo video{display:none}
+.intro.solo-logo .intro-logo{display:block;position:absolute;left:50%;top:50%;
+  width:min(30vw,140px);height:auto;transform:translate(-50%,-50%)}
+.intro-saltar{position:absolute;right:max(16px,env(safe-area-inset-right));
+  bottom:max(20px,env(safe-area-inset-bottom));font-family:var(--display);font-size:13px;
+  letter-spacing:.16em;text-transform:uppercase;color:#d6d1ca;background:rgba(0,0,0,.45);
+  border:1px solid rgba(255,255,255,.3);padding:10px 16px;cursor:pointer;
+  opacity:0;animation:intro-boton 400ms 800ms forwards}
+.intro-saltar:hover,.intro-saltar:focus-visible{color:#fff;border-color:rgba(255,255,255,.7)}
+@keyframes intro-boton{to{opacity:1}}
+.intro.sale{opacity:0;pointer-events:none}
+.intro.sale video{transform:scale(1.05)}
+@media(prefers-reduced-motion:reduce){
+  .intro-saltar{animation:none;opacity:1}
+  .intro.sale video{transform:none}
+}
 </style>
 
+<div class="intro" id="intro">
+  <video id="intro-v" muted playsinline preload="auto" disableremoteplayback
+         data-pc="__INTRO_PC__" data-movil="__INTRO_MOVIL__"></video>
+  <img class="intro-logo" src="__LOGO__" alt="">
+  <button class="intro-saltar" type="button">Saltar intro</button>
+</div>
+<script>
+/* La intro nunca puede dejar a nadie fuera: si el video no arranca en 3 s,
+   si el navegador no deja reproducirlo, si falla o si se traba, se entra
+   igual; y pase lo que pase, a los 12 s se entra. `window.abarcaIntro` avisa al resto de la
+   página de cuándo arrancar su propio video. */
+(function(){
+  var raiz = document.documentElement, caja = document.getElementById("intro");
+  var hecho = false, listo;
+  window.abarcaIntro = new Promise(function(r){ listo = r; });
+  if (!raiz.classList.contains("intro-on")){ caja.parentNode.removeChild(caja); listo(); return; }
+  function fin(){
+    if (hecho) return; hecho = true;
+    try{ sessionStorage.setItem("abarca-intro", "1"); }catch(e){}
+    caja.classList.add("sale");
+    listo();
+    setTimeout(function(){
+      raiz.classList.remove("intro-on");
+      if (caja.parentNode) caja.parentNode.removeChild(caja);
+    }, 700);
+  }
+  caja.querySelector(".intro-saltar").addEventListener("click", fin);
+  addEventListener("keydown", function(e){ if (e.key === "Escape") fin(); });
+  /* Con «reducir movimiento»: sólo el logo, un instante. */
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches){
+    caja.classList.add("solo-logo"); setTimeout(fin, 1100); return;
+  }
+  var v = document.getElementById("intro-v");
+  v.src = matchMedia("(max-aspect-ratio: 1/1)").matches ? v.getAttribute("data-movil")
+                                                        : v.getAttribute("data-pc");
+  /* Mientras el video avance, se le deja terminar. Si se queda trabado más
+     de 2,5 s esperando datos (conexión muy lenta), se entra a la página. */
+  var arranco = false, trabado = null;
+  v.addEventListener("playing", function(){ arranco = true; clearTimeout(trabado); });
+  v.addEventListener("waiting", function(){ clearTimeout(trabado); trabado = setTimeout(fin, 2500); });
+  v.addEventListener("ended", fin);
+  v.addEventListener("error", fin);
+  var intento = v.play();
+  if (intento && intento.catch) intento.catch(fin);
+  setTimeout(function(){ if (!arranco) fin(); }, 3000);
+  setTimeout(fin, 12000);
+})();
+</script>
 <div id="progress"></div>
 <header><div class="wrap bar">
   <a class="brand" href="#top"><!--LOGO--><span>Abarca <b>Factoría</b></span></a>

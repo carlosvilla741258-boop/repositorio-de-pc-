@@ -293,7 +293,9 @@ function aEstatico(aviso){
 function metadatos(){
   listo = (v.duration || 0) > 0;
   ejeFlechas();
-  if (listo) irA(0);
+  /* Con la pantalla de entrada delante, el escenario espera a que termine:
+     así su primer tramo se ve desde el principio y no a medias por detrás. */
+  if (listo) (window.abarcaIntro || Promise.resolve()).then(function(){ if (cap < 0) irA(0); });
 }
 v.addEventListener("loadedmetadata", metadatos);
 /* Con el video incrustado los metadatos pueden estar listos ANTES de que

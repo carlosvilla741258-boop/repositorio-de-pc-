@@ -3,7 +3,7 @@ const b = await chromium.launch({args:['--autoplay-policy=no-user-gesture-requir
 const p = await b.newPage({...devices['Pixel 5'], hasTouch:true,
   viewport:{width:390,height:844}, isMobile:true});
 const errs=[]; p.on('pageerror',e=>errs.push('JS: '+e.message));
-await p.goto('file:///tmp/claude-0/scratch/final/landing.html',{waitUntil:'load'});
+await p.goto('file:///tmp/claude-0/scratch/final/landing.html?sin-intro',{waitUntil:'load'});
 await p.waitForTimeout(1500);
 const cap = () => p.evaluate(()=>document.getElementById('cap-no').textContent);
 const y = () => p.evaluate(()=>Math.round(scrollY));

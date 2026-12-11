@@ -42,6 +42,10 @@ if logo: html = html.replace("__LOGO__", uri(logo, TIPOS[os.path.splitext(logo)[
 for marca, arch, _ in IMAGENES:
     html = html.replace(marca, uri(arch, "image/jpeg"))
 html = html.replace("<!--FUENTES-->", fuentes)
+# Pantalla de entrada: un video para pantallas altas y otro para anchas.
+INTRO = (("__INTRO_PC__","intro-pc.mp4"), ("__INTRO_MOVIL__","intro-movil.mp4"))
+for marca, arch in INTRO:
+    html = html.replace(marca, uri(arch, "video/mp4"))
 open("landing.html","w",encoding="utf-8").write(html)
 print("landing.html  %.2f MB" % (os.path.getsize("landing.html")/1048576))
 
@@ -69,6 +73,9 @@ if logo:
     web = web.replace("__LOGO__", dest)
     shutil.copyfile(logo, "web/" + dest)
 shutil.copyfile("compartir.jpg", "web/compartir.jpg")
+for marca, arch in INTRO:
+    web = web.replace(marca, arch)
+    shutil.copyfile(arch, "web/" + arch)
 open("web/index.html", "w", encoding="utf-8").write(web)
 for orig, dest in (("g960.mp4","web/proceso.mp4"), ("g960.webm","web/proceso.webm")):
     shutil.copyfile(orig, dest)

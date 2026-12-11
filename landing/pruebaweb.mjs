@@ -1,5 +1,5 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
-const URL='http://127.0.0.1:8750/index.html';
+const URL='http://127.0.0.1:8750/index.html?sin-intro';
 const FIN=[7.98,16.23,24.48,32.73,40.98,49.23];
 const b = await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 const p = await b.newPage({viewport:{width:1440,height:900}});
