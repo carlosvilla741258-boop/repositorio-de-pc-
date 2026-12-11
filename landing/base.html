@@ -390,14 +390,11 @@ footer{border-top:1px solid var(--line);padding-block:var(--s5);display:flex;
 .rev.visto{opacity:1;transform:none}
 
 .btn:active{transform:translateY(1px)}
-
-@media(prefers-reduced-motion:reduce){
-  .panel-in .ani,.panel-in.sale .ani,.panel-in.entra .ani,
-  #cap-tit .l>span,.panel-in.sale #cap-tit .l>span,.panel-in.entra #cap-tit .l>span,
-  .rev,.rule.rev{transform:none}
-  #cap-tit .l>span{transition-delay:0ms}
-  .btn:active{transform:none}
-}
+/* «Reducir movimiento» NO apaga estas transiciones. En Windows esa señal la
+   manda el ajuste «Efectos de animación», que viene apagado en muchas PCs
+   configuradas para rendir más: quitarlo todo dejaba la página quieta en
+   esas máquinas. Lo único que se apaga con esa señal es lo que se mueve
+   pegado al scroll (ver app.js), que es lo que de verdad marea. */
 
 /* ── Animaciones traídas de la Cevichería Merlín, adaptadas al taller ──
    Sin librerías: lo mismo que allí hacía GSAP, aquí con CSS y unas líneas de
@@ -454,10 +451,6 @@ header.fuera{transform:translateY(-100%)}
   transition:opacity 700ms var(--ease)}
 .intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
   transition:transform 900ms var(--ease)}
-.intro-logo{display:none}
-.intro.solo-logo video{display:none}
-.intro.solo-logo .intro-logo{display:block;position:absolute;left:50%;top:50%;
-  width:min(30vw,140px);height:auto;transform:translate(-50%,-50%)}
 .intro-saltar{position:absolute;right:max(16px,env(safe-area-inset-right));
   bottom:max(20px,env(safe-area-inset-bottom));font-family:var(--display);font-size:13px;
   letter-spacing:.16em;text-transform:uppercase;color:#d6d1ca;background:rgba(0,0,0,.45);
@@ -467,16 +460,11 @@ header.fuera{transform:translateY(-100%)}
 @keyframes intro-boton{to{opacity:1}}
 .intro.sale{opacity:0;pointer-events:none}
 .intro.sale video{transform:scale(1.05)}
-@media(prefers-reduced-motion:reduce){
-  .intro-saltar{animation:none;opacity:1}
-  .intro.sale video{transform:none}
-}
 </style>
 
 <div class="intro" id="intro">
   <video id="intro-v" muted playsinline preload="auto" disableremoteplayback
          data-pc="__INTRO_PC__" data-movil="__INTRO_MOVIL__"></video>
-  <img class="intro-logo" src="__LOGO__" alt="">
   <button class="intro-saltar" type="button">Saltar intro</button>
 </div>
 <script>
@@ -501,10 +489,8 @@ header.fuera{transform:translateY(-100%)}
   }
   caja.querySelector(".intro-saltar").addEventListener("click", fin);
   addEventListener("keydown", function(e){ if (e.key === "Escape") fin(); });
-  /* Con «reducir movimiento»: sólo el logo, un instante. */
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches){
-    caja.classList.add("solo-logo"); setTimeout(fin, 1100); return;
-  }
+  /* Se ve también con «reducir movimiento»: es la presentación del taller,
+     igual que el video del escenario, y siempre se puede saltar. */
   var v = document.getElementById("intro-v");
   v.src = matchMedia("(max-aspect-ratio: 1/1)").matches ? v.getAttribute("data-movil")
                                                         : v.getAttribute("data-pc");

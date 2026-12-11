@@ -338,7 +338,8 @@ ejeFlechas();
 /* Con movimiento reducido el video sigue reproduciéndose —es el contenido de
    la página, no un adorno— pero se dejan a la vista los mandos del navegador
    para que pararlo sea inmediato. */
-if (reduce) v.controls = true;
+/* Sin mandos del navegador encima, tampoco con «reducir movimiento»: el
+   video no tiene sonido y se detiene solo al final de cada tramo. */
 
 /* Si el navegador bloqueó la reproducción, el primer gesto la libera. */
 function desbloquear(){
@@ -405,7 +406,7 @@ marco();
 $$("[data-cuenta]").forEach(function(el){
   const fin = +el.dataset.cuenta;
   const pon = function(){ el.textContent = fin; };
-  if (reduce || !("IntersectionObserver" in window)){ pon(); return; }
+  if (!("IntersectionObserver" in window)){ pon(); return; }
   if (el.getBoundingClientRect().top < innerHeight){ pon(); return; }
   el.textContent = "0";
   let hecho = false;
@@ -475,7 +476,7 @@ $$("[data-ba]").forEach(function(ba){
   /* La primera vez que se ve, el control se mueve solo un poco a cada lado
      y vuelve al centro: así se entiende que se puede arrastrar sin tener
      que leerlo. Si la persona lo toca antes, se calla. */
-  if (reduce || !("IntersectionObserver" in window)) return;
+  if (!("IntersectionObserver" in window)) return;
   const muestra = function(){
     const t0 = performance.now(), D = 1700;
     const curva = function(k){ return k<.5 ? 4*k*k*k : 1 - Math.pow(-2*k+2,3)/2; };
@@ -533,10 +534,11 @@ $$("[data-ba]").forEach(function(ba){
 
 /* ── Animaciones traídas de la Cevichería Merlín ──
    Allí las movía GSAP; aquí son unas líneas propias para no cargar una
-   librería entera. Con «reducir movimiento» no se arma ninguna: la página
-   queda completa y quieta. */
+   librería entera. Con «reducir movimiento» se arman igual —en Windows esa
+   señal la da un ajuste de rendimiento, no siempre una necesidad— salvo lo
+   que va pegado al scroll: el acercamiento de las fotos y la aceleración de
+   la cinta, que es lo que marea. */
 (function(){
-  if (reduce) return;
   const io = "IntersectionObserver" in window;
   const abajo = function(el){ return el.getBoundingClientRect().top > innerHeight * .9; };
 
@@ -579,6 +581,7 @@ $$("[data-ba]").forEach(function(ba){
      cuando el trabajo queda a media pantalla. */
   const fotos = $$("[data-ba]");
   const asienta = function(){
+    if (reduce) return;
     fotos.forEach(function(ba){
       const r = ba.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) return;
@@ -658,6 +661,7 @@ $$("[data-ba]").forEach(function(ba){
     addEventListener("scroll", function(){
       const d = scrollY - ultimaY; ultimaY = scrollY;
       if (!d) return;
+      if (reduce) return;                                      // a paso fijo
       sentido = d > 0 ? 1 : -1;
       vel = Math.min(Math.max(vel, 1 + Math.abs(d) / 6), 7);
     }, {passive:true});
